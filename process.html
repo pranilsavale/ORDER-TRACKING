@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Aslee Cots - Order Tracking</title>
+
+<style>
+    body {
+        margin: 0;
+        padding: 20px;
+        font-family: Arial, sans-serif;
+        background: #eef7ff;
+    }
+
+    h1 {
+        text-align: center;
+        margin-bottom: 20px;
+        font-size: 32px;
+        color: #003c7a;
+        font-weight: 700;
+    }
+
+    .search-container {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 22px;
+    }
+
+    .search-box {
+        width: 350px;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #004d93;
+        font-size: 16px;
+    }
+
+    .order-container {
+        background: white;
+        border-radius: 14px;
+        padding: 20px 25px;
+        margin: 20px auto;
+        width: 92%;
+        box-shadow: 0px 3px 10px rgba(0,0,0,0.15);
+    }
+
+    .order-id {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 14px;
+        color: #002c5c;
+    }
+
+    .track-wrapper {
+        position: relative;
+        padding-top: 30px;
+    }
+
+    .track-line-bg {
+        position: absolute;
+        top: 10px;
+        left: 0;
+        height: 2px;
+        background: #cccccc;
+        width: 100%;
+        z-index: 1;
+    }
+
+    .track-line-progress {
+        position: absolute;
+        top: 10px;
+        left: 0;
+        height: 2px;
+        background: #12a162;
+        width: 0%;
+        z-index: 2;
+    }
+
+    .track {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        z-index: 3;
+    }
+
+    .track-step {
+        text-align: center;
+        width: 100%;
+    }
+
+    .circle {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 3px solid #bfc4c9;
+        background: #fff;
+        margin: 0 auto;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+    }
+
+    .completed .circle {
+        background: #12a162;
+        border-color: #12a162;
+        color: white;
+    }
+
+    .current .circle {
+        border-color: #12a162;
+    }
+
+    .step-name {
+        margin-top: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #073355;
+        line-height: 1.2;
+    }
+
+    .step-date {
+        font-size: 11px;
+        color: #555;
+        margin-top: 2px;
+    }
+
+    .no-data {
+        text-align: center;
+        margin-top: 18px;
+        font-size: 17px;
+        font-weight: 600;
+        color: #555;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Order Tracking - Aslee Cots</h1>
+
+<div class="search-container">
+    <input type="text" class="search-box" placeholder="Search Order ID..." oninput="filterOrders()">
+</div>
+
+<div id="orders-container"></div>
+<div id="noResult" class="no-data" style="display:none;">No matching orders found</div>
+
+<script>
+const stages = [
+    "Order Punched",
+    "Production - Weaving",
+    "Production - Dyeing",
+    "Warehouse Inward + QC",
+    "Party Confirmation (For MTO)",
+    "Dispatch",
+    "Delivery Completed"
+];
+
+const orders = [
+    { id: "AC-1001", punched: "05/01/2026", progress: 2 },
+    { id: "AC-1002", punched: "02/01/2026", progress: 4 },
+    { id: "AC-1003", punched: "01/01/2026", progress: 6 },
+    { id: "AC-1004", punched: "14/01/2026", progress: 0 }
+];
+
+function addDays(dateStr, days) {
+    const [d,m,y] = dateStr.split("/").map(Number);
+    const dt = new Date(y, m-1, d);
+    dt.setDate(dt.getDate() + days);
+    const dd = String(dt.getDate()).padStart(2,'0');
+    const mm = String(dt.getMonth()+1).padStart(2,'0');
+    const yy = dt.getFullYear();
+    return `${dd}/${mm}/${yy}`;
+}
+
+function render(list) {
+    const container = document.getElementById("orders-container");
+    container.innerHTML = "";
+
+    list.forEach(order => {
+        
+        let html = `<div class="order-container">
+                        <div class="order-id">Order ID: ${order.id}</div>
+                        <div class="track-wrapper">
+                            <div class="track-line-bg"></div>`;
+
+        let completedStages = order.progress + 1;
+        let totalStages = stages.length;
+
+        let progressPercent = ((completedStages - 1 + 0.5) / (totalStages - 1)) * 100;
+        if(progressPercent < 0) progressPercent = 0;
+        if(progressPercent > 100) progressPercent = 100;
+
+        html += `<div class="track-line-progress" style="width:${progressPercent}%;"></div>`;
+        html += `<div class="track">`;
+
+        for(let i=0; i<totalStages; i++){
+            let tick = (i < completedStages);
+            let current = (i === completedStages);
+            let date;
+
+            if(i === 0) {
+                date = order.punched;
+            } else if(i === totalStages -1) {
+                date = addDays(order.punched, 30) + " (Expected)";
+            } else {
+                const d = addDays(order.punched, i * 3);
+                date = tick || current ? d : `${d} (Expected)`;
+            }
+
+            html += `
+                <div class="track-step ${tick ? 'completed' : current ? 'current' : ''}">
+                    <div class="circle">${tick ? '✔' : ''}</div>
+                    <div class="step-name">${stages[i]}</div>
+                    <div class="step-date">${date}</div>
+                </div>`;
+        }
+
+        html += "</div></div></div>";
+        container.innerHTML += html;
+    });
+}
+
+function filterOrders() {
+    const q = document.querySelector(".search-box").value.toLowerCase();
+    const filtered = orders.filter(o => o.id.toLowerCase().includes(q));
+    document.getElementById("noResult").style.display = filtered.length ? "none" : "block";
+    render(filtered);
+}
+
+render(orders);
+</script>
+</body>
+</html>
